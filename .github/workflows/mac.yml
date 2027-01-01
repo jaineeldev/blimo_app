@@ -7,6 +7,10 @@ name: Mac build
 on:
   workflow_dispatch:
 
+# All it does with the repo is read the code. Its downloads are saved to the run, which needs no extra access.
+permissions:
+  contents: read
+
 jobs:
   mac:
     # Apple Silicon, macOS 15. (GitHub stops supporting its macOS 14 machines in November 2026.)

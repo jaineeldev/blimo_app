@@ -17,12 +17,19 @@ await new Promise((resolve, reject) => {
   socket.onopen = resolve
   socket.onerror = reject
 })
-const replies = new Map()
 let lastId = 0
-socket.onmessage = ({ data }) => {
-  const reply = JSON.parse(data)
-  replies.get(reply.id)?.(reply)
-}
+
+/** Waits for the app's answer to message `id`. */
+const answerTo = (id) =>
+  new Promise((resolve) => {
+    const listen = ({ data }) => {
+      const answer = JSON.parse(data)
+      if (answer.id !== id) return
+      socket.removeEventListener('message', listen)
+      resolve(answer)
+    }
+    socket.addEventListener('message', listen)
+  })
 
 /** Runs `body` in the app's main process, with `win` and `screen` to hand, and gives back what it returns. */
 async function inApp(body) {
@@ -32,8 +39,9 @@ async function inApp(body) {
     const win = BrowserWindow.getAllWindows()[0]
     return JSON.stringify((() => { ${body} })())
   })()`
+  const answer = answerTo(id)
   socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }))
-  const { result } = await new Promise((resolve) => replies.set(id, resolve))
+  const { result } = await answer
   if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails))
   return JSON.parse(result.result.value)
 }
