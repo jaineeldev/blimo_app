@@ -7,11 +7,14 @@ import { randomBuddyName } from './components/Buddy/names'
 import { isSecretName } from './components/Buddy/secretNames'
 import { Chatter } from './components/Chatter/Chatter'
 import { StatHUD } from './components/StatHUD/StatHUD'
+import { TimerBubble } from './components/TimerBubble/TimerBubble'
 import { Onboarding } from './components/Onboarding/Onboarding'
 import { SettingsPanel } from './components/SettingsPanel/SettingsPanel'
 import { UpdateBubble } from './components/UpdateBubble/UpdateBubble'
 import { WhatsNew } from './components/WhatsNew/WhatsNew'
+import { isWorking } from './focus'
 import { useDesktopInteraction } from './hooks/useDesktopInteraction'
+import { useFocusTimer } from './hooks/useFocusTimer'
 import { useReactions } from './hooks/useReactions'
 import { useTrayIcon } from './hooks/useTrayIcon'
 import { shownMood, useBuddyStore } from './stores/buddyStore'
@@ -47,6 +50,8 @@ function App() {
     videoAt,
     asleep,
     aside,
+    session,
+    celebrating,
   } = useBuddyStore(
     useShallow((s) => ({
       name: s.name,
@@ -73,6 +78,8 @@ function App() {
       videoAt: s.videoAt,
       asleep: s.ambient === 'sleepy',
       aside: s.aside,
+      session: s.session,
+      celebrating: s.timeUp?.phase === 'focus',
     })),
   )
   const launchedAt = useRef(Date.now())
@@ -80,6 +87,7 @@ function App() {
   const [hovered, setHovered] = useState(false)
 
   const reactions = useReactions()
+  useFocusTimer()
   const interaction = useDesktopInteraction({
     onClick: reactions.pet,
     onMenu: () => {
@@ -145,6 +153,7 @@ function App() {
     window.buddy?.setMediaOptions({ react: reactToMedia, stepAside, stats: showStats, beat: bopToBeat, song: showSong })
   }, [reactToMedia, stepAside, showStats, bopToBeat, showSong])
 
+  const working = isWorking(session)
   const introDelay = Date.now() - launchedAt.current < 3_000 ? INTRO_DELAY_AT_LAUNCH_MS : INTRO_DELAY_REPLAY_MS
 
   return (
@@ -162,20 +171,30 @@ function App() {
           hovered={hovered}
           melting={melting}
           peek={peek}
-          sparkle={sparkle}
+          sparkle={sparkle || celebrating}
           // Bops to music while awake, except while held, so it doesn't fight the carry swing.
           groove={media === 'music' && !asleep && !pressed}
           beat={beat}
-          // Watches the video, unless you're hovering over it, when it looks at you. Popcorn either way.
-          lookAt={media === 'video' && !hovered ? videoAt : null}
-          snacking={media === 'video'}
+          // Watches the video, unless you're hovering over it, when it looks at you. Popcorn either way, but
+          // not while the focus timer runs: then it's working.
+          lookAt={media === 'video' && !hovered && !working ? videoAt : null}
+          snacking={media === 'video' && !working}
+          working={working}
         />
       </div>
       {!onboarded && <Onboarding startDelay={introDelay} />}
       <UpdateBubble />
       <Chatter />
-      {/* Not while the panel or what's new card is open, or while you're holding the buddy. */}
-      <StatHUD hovered={hovered && !panelOpen && !whatsNew && !pressed} stats={showStats} song={song} size={size} />
+      <TimerBubble />
+      {/* The stats and song don't show while the panel or what's new card is open, or while you're holding the
+          buddy. The focus timer's countdown always does. */}
+      <StatHUD
+        hovered={hovered && !panelOpen && !whatsNew && !pressed}
+        stats={showStats}
+        song={song}
+        session={onboarded ? session : null}
+        size={size}
+      />
       <AnimatePresence>{panelOpen && <SettingsPanel key="settings" />}</AnimatePresence>
       <AnimatePresence>{whatsNew && <WhatsNew key="whats-new" />}</AnimatePresence>
     </div>

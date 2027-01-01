@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { isSecretName } from '../components/Buddy/secretNames'
 import type { BuddyState } from '../components/Buddy/BuddyStates'
 import { MILESTONES, greetingAt, isLate, lineFor, type Milestone, type Topic } from '../components/Chatter/lines'
+import { isWorking } from '../focus'
 import { shownMood, useBuddyStore } from '../stores/buddyStore'
 
 /** Gets bored after this long without any input, and falls asleep after the second. */
@@ -190,41 +191,46 @@ export function useReactions() {
     const s = state.current
     const store = useBuddyStore.getState
 
+    // Working comes first: the focus timer is running, so it gets on with it whatever else is going on.
     // Bored and asleep come from being left alone (music keeps boredom away); stressed by a computer
     // working flat out, stuffed by its memory filling up (both still showing while you hover to see the
     // stats); curious from a lingering cursor, then shy if it stays; the watching face from a video;
     // drained from a low battery.
     const refreshAmbient = () => {
-      const { media } = store()
+      const { media, session } = store()
       store().setAmbient(
-        s.idle === 'asleep'
-          ? 'sleepy'
-          : s.idle === 'bored' && !media
-            ? 'bored'
-            : s.busy.on
-              ? 'stressed'
-              : s.full.on
-                ? 'stuffed'
-                : s.hovering
-                  ? s.shy
-                    ? 'shy'
-                    : 'curious'
-                  : media === 'video'
-                    ? 'watching'
-                    : s.battery.low
-                      ? 'sad'
-                      : null,
+        isWorking(session)
+          ? 'working'
+          : s.idle === 'asleep'
+            ? 'sleepy'
+            : s.idle === 'bored' && !media
+              ? 'bored'
+              : s.busy.on
+                ? 'stressed'
+                : s.full.on
+                  ? 'stuffed'
+                  : s.hovering
+                    ? s.shy
+                      ? 'shy'
+                      : 'curious'
+                    : media === 'video'
+                      ? 'watching'
+                      : s.battery.low
+                        ? 'sad'
+                        : null,
       )
     }
 
     /**
      * Says a line, as long as nothing else has the floor: not during the intro, an update message or
      * the what's new card, not while it's stepped aside, and not over the customise panel unless
-     * `overPanel`. Never in quiet mode; a milestone then waits until it's switched off.
+     * `overPanel`. Never in quiet mode; a milestone then waits until it's switched off. Nor while you're
+     * focusing, unless it's `urgent`.
      */
-    const speak = (text: string, overPanel = false) => {
-      const { quiet, onboarded, panelOpen, whatsNew, updateBusy, chatter, aside, say } = store()
+    const speak = (text: string, overPanel = false, urgent = false) => {
+      const { quiet, onboarded, panelOpen, whatsNew, updateBusy, chatter, aside, session, timeUp, reminder, say } = store()
       if (quiet || !onboarded || (panelOpen && !overPanel) || whatsNew || updateBusy || chatter || aside) return false
+      if (timeUp || reminder || (isWorking(session) && !urgent)) return false
       s.lastChat = Date.now()
       say(text)
       return true
@@ -237,7 +243,8 @@ export function useReactions() {
     const talk = (topic: Topic, always = false, mood: BuddyState = 'idle') => {
       const chance = topic === 'click' && mood !== 'idle' ? MOOD_CLICK_CHANCE : CHAT_CHANCE[topic]
       if (!always && (Date.now() - s.lastChat < CHAT_REST_MS || Math.random() >= chance)) return false
-      return speak(lineFor(topic, store().name, mood), topic === 'secret')
+      // Worth interrupting you for: the computer is about to run out of power.
+      return speak(lineFor(topic, store().name, mood), topic === 'secret', topic === 'batteryVeryLow')
     }
 
     /**
@@ -445,15 +452,15 @@ export function useReactions() {
         if (next.playing === was) return
         refreshAmbient()
         const kind = next.playing
-        // Asleep, it sleeps right through it.
-        if (!kind || s.idle === 'asleep') return
+        // Asleep, it sleeps right through it, and working, it doesn't look up.
+        if (!kind || s.idle === 'asleep' || isWorking(store().session)) return
         store().react(kind === 'music' ? 'excited' : 'curious', kind === 'music' ? 1_400 : 900)
         if (Date.now() - s.mediaSaid[kind] > MEDIA_LINE_REST_MS && talk(kind)) s.mediaSaid[kind] = Date.now()
       },
       /** A moment while music or a video plays: it vibes along, or reacts to the video. */
       mediaMoment(kind: MediaKind) {
-        // Not while it's asleep, or busy reacting to you.
-        if (s.idle === 'asleep' || store().reaction) return
+        // Not while it's asleep, working, or busy reacting to you.
+        if (s.idle === 'asleep' || isWorking(store().session) || store().reaction) return
         if (kind === 'music') {
           // Eyes shut and grooving, or just quietly loving it.
           if (Math.random() < 0.4) store().react('content', 2_200)
@@ -559,9 +566,11 @@ export function useReactions() {
     const s = state.current
     const check = window.setInterval(async () => {
       const bridge = window.buddy
-      // Sitting back watching a video counts as being around, even with no input for a while.
-      const watching = useBuddyStore.getState().media === 'video'
-      const away = watching ? 0 : bridge ? (await bridge.getIdleSeconds()) * 1000 : Date.now() - s.lastMove
+      // Sitting back watching a video counts as being around, even with no input for a while. So does the
+      // focus timer: you might be reading, or working on paper.
+      const { media, session } = useBuddyStore.getState()
+      const around = media === 'video' || isWorking(session)
+      const away = around ? 0 : bridge ? (await bridge.getIdleSeconds()) * 1000 : Date.now() - s.lastMove
       const next: Idle = away > ASLEEP_AFTER_MS ? 'asleep' : away > BORED_AFTER_MS ? 'bored' : 'awake'
       if (next === s.idle) return
       // Coming back gets a little wake-up; drifting off just changes the mood.
@@ -654,6 +663,10 @@ export function useReactions() {
     later()
     return () => window.clearTimeout(timer)
   }, [media, handlers])
+
+  // Gets down to work when the focus timer starts, and looks up again when it's paused or done.
+  const working = useBuddyStore((s) => isWorking(s.session))
+  useEffect(() => handlers.refreshAmbient(), [working, handlers])
 
   // Perks up to see what you're doing when the customise panel opens.
   const panelOpen = useBuddyStore((s) => s.panelOpen)

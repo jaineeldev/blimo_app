@@ -228,6 +228,12 @@ export const MoodIcon = icon(
   </>,
 )
 export const SizeIcon = icon(<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5" />)
+export const TimerIcon = icon(
+  <>
+    <circle cx="12" cy="13" r="8" />
+    <path d="M12 9v4l2.5 2M9.5 2.5h5" />
+  </>,
+)
 export const MusicIcon = icon(
   <>
     <path d="M9 18V5.5l11-2V16" />

@@ -45,4 +45,8 @@ contextBridge.exposeInMainWorld('buddy', {
   setMediaOptions: (options: MediaOptions) => ipcRenderer.send('media:options', options),
   onStats: (callback: (stats: SystemStats) => void) => subscribe('buddy:stats', callback),
   setStatsShowing: (showing: boolean) => ipcRenderer.send('stats:showing', showing),
+  setTimer: (state: TimerState) => ipcRenderer.send('timer:state', state),
+  onTimerCommand: (callback: (command: TimerCommand) => void) => subscribe('buddy:timer-command', callback),
+  onTimerCheck: (callback: () => void) => subscribe('buddy:timer-check', callback),
+  notify: (text: string) => ipcRenderer.send('timer:notify', text),
 })

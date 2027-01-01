@@ -20,10 +20,11 @@ export type BuddyState =
   | 'scared'
   | 'content'
   | 'thinking'
-  // Only while a video plays, and while the memory is nearly full, so these aren't in the list below
-  // that the panel and gallery offer.
+  // Only while a video plays, while the memory is nearly full, and during the focus timer, so these
+  // aren't in the list below that the panel and gallery offer.
   | 'watching'
-  | 'stuffed';
+  | 'stuffed'
+  | 'working';
 
 export const BUDDY_STATES: BuddyState[] = [
   'idle',

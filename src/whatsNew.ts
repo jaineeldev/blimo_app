@@ -6,6 +6,14 @@
  */
 export const WHATS_NEW: { version: string; notes: string[]; offer?: 'bopToBeat' }[] = [
   {
+    version: '1.4.0',
+    notes: [
+      'Got something to get done? Open Focus and breaks in my panel and start the timer. I’ll get my little laptop out and work next to you.',
+      'The time left sits right under me, and I keep quiet until you’re done. Then I’ll ask if you’d like a break.',
+      'I can remind you to drink some water, stretch or go to bed, too. Turn those on in the same place.',
+    ],
+  },
+  {
     version: '1.3.0',
     notes: [
       'My panel has been redone. Right-click me and you get a short list of how I’m set up, with a page for each thing.',

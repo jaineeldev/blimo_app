@@ -1,6 +1,7 @@
 import { Tray, Menu, BrowserWindow, app, globalShortcut, ipcMain, nativeImage, type MenuItemConstructorOptions } from 'electron'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
+import type { FocusTimer } from './focusTimer'
 import type { Updates } from './updater'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -29,7 +30,21 @@ function updateItem(updates: Updates): MenuItemConstructorOptions {
   }
 }
 
-export function createTray(win: BrowserWindow, updates: Updates) {
+/** The menu's focus timer lines: start one, or pause and stop the one that's going. */
+function timerItems(timer: FocusTimer, start: () => void): MenuItemConstructorOptions[] {
+  const { minutes, session } = timer.state
+  const startItem = { label: `Start focusing (${minutes} min)`, click: start }
+  if (!session) return [startItem]
+  if (session.phase === 'break') return [startItem, { label: 'End break', click: () => timer.send('stop') }]
+  return [
+    session.endsAt === null
+      ? { label: 'Carry on focusing', click: () => timer.send('resume') }
+      : { label: 'Pause focus timer', click: () => timer.send('pause') },
+    { label: 'Stop focus timer', click: () => timer.send('stop') },
+  ]
+}
+
+export function createTray(win: BrowserWindow, updates: Updates, timer: FocusTimer) {
   // Shown for a moment at startup, until the app draws your own buddy for the tray.
   const iconPath = path.join(process.env.VITE_PUBLIC ?? path.join(__dirname, '../public'), 'tray-icon.png')
   const tray = new Tray(nativeImage.createFromPath(iconPath))
@@ -43,6 +58,12 @@ export function createTray(win: BrowserWindow, updates: Updates) {
     Menu.buildFromTemplate([
       { label: 'Show', click: () => win.show(), accelerator: shortcut, registerAccelerator: false },
       { label: 'Hide', click: () => win.hide(), accelerator: shortcut, registerAccelerator: false },
+      { type: 'separator' },
+      ...timerItems(timer, () => {
+        // Without taking the focus off what you're about to work on.
+        if (!win.isVisible()) win.showInactive()
+        timer.send('start')
+      }),
       { type: 'separator' },
       {
         label: 'Customise…',
@@ -90,6 +111,7 @@ export function createTray(win: BrowserWindow, updates: Updates) {
   tray.setToolTip('Blimo')
   refresh()
   updates.onChange(refresh)
+  timer.onChange(refresh)
   // On a Mac, clicking a menu bar icon opens its menu, so a click there doesn't also hide the buddy.
   if (!IS_MAC) tray.on('click', toggle)
 

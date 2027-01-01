@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { BuddyState } from '../components/Buddy/BuddyStates'
 import type { LookOverrides } from '../components/Buddy/blob/generate'
+import { pauseSession, resumeSession, startSession, type FocusPhase, type FocusSession } from '../focus'
+import type { Reminder } from '../reminders'
 
 /** Screen edges relative to the window's content area, so the panel can open on the side with room. */
 export interface ScreenSpace {
@@ -34,6 +36,13 @@ export interface BuddySettings {
   bopToBeat: boolean
   /** Shows the song that's playing while you hover, reading its title and artist. Off until you switch it on. */
   showSong: boolean
+  /** How long a stretch of focus is, and the break after it, in minutes. */
+  focusMinutes: number
+  breakMinutes: number
+  /** Gentle reminders. Each is off until you switch it on. */
+  remindWater: boolean
+  remindStretch: boolean
+  remindBed: boolean
   /** Whether the first-run intro has been finished or skipped. */
   onboarded: boolean
   /** The intro step you'd reached, so a restart picks up there instead of starting over. */
@@ -82,6 +91,12 @@ interface BuddyStore extends BuddySettings {
   song: Song | null
   /** Faded out for a full-screen app. */
   aside: boolean
+  /** The focus timer, while it's going or paused. Closing the app ends it. */
+  session: FocusSession | null
+  /** The timer that has just run out, until you answer it. */
+  timeUp: { phase: FocusPhase; minutes: number; id: number } | null
+  /** A reminder it's giving. */
+  reminder: { kind: Reminder; id: number } | null
   update: (settings: Partial<BuddySettings>) => void
   setName: (name: string) => void
   setState: (state: BuddyState) => void
@@ -107,6 +122,17 @@ interface BuddyStore extends BuddySettings {
   markMilestone: (id: string) => void
   setMedia: (media: MediaNow) => void
   setAside: (aside: boolean) => void
+  /** Starts a stretch of focus, or a break, at the length set in the panel, in place of any timer already going. */
+  startTimer: (phase: FocusPhase) => void
+  pauseTimer: () => void
+  resumeTimer: () => void
+  stopTimer: () => void
+  /** The time ran out. `missed` is when that was a while ago, with the computer asleep: then it ends without a fuss. */
+  finishTimer: (missed: boolean) => void
+  /** You've answered the time's up bubble, or it's been replaced. */
+  clearTimeUp: () => void
+  remind: (kind: Reminder) => void
+  clearReminder: () => void
 }
 
 export const SIZE_RANGE = { min: 120, max: 280 } as const
@@ -121,6 +147,7 @@ const LOWERCASE_DEFAULT_NAME = 'sora'
 
 let reactionTimer = 0
 let chatterId = 0
+let timerId = 0
 
 /**
  * The helper sends the beat every second. One within a hair of the tempo and a few ms of the timing it
@@ -154,6 +181,11 @@ export const useBuddyStore = create<BuddyStore>()(
       showStats: true,
       bopToBeat: false,
       showSong: false,
+      focusMinutes: 25,
+      breakMinutes: 5,
+      remindWater: false,
+      remindStretch: false,
+      remindBed: false,
       onboarded: false,
       introStep: null,
       lastVersion: null,
@@ -178,6 +210,9 @@ export const useBuddyStore = create<BuddyStore>()(
       beat: null,
       song: null,
       aside: false,
+      session: null,
+      timeUp: null,
+      reminder: null,
       update: (settings) => set(settings),
       setName: (name) => set({ name }),
       setState: (state) => set({ state }),
@@ -222,6 +257,26 @@ export const useBuddyStore = create<BuddyStore>()(
           song: song && s.song && song.title === s.song.title && song.artist === s.song.artist ? s.song : song,
         })),
       setAside: (aside) => set({ aside }),
+      startTimer: (phase) =>
+        set((s) => ({
+          session: startSession(phase, phase === 'focus' ? s.focusMinutes : s.breakMinutes),
+          timeUp: null,
+          reminder: null,
+        })),
+      pauseTimer: () => set((s) => (s.session ? { session: pauseSession(s.session) } : {})),
+      resumeTimer: () => set((s) => (s.session ? { session: resumeSession(s.session) } : {})),
+      stopTimer: () => set({ session: null }),
+      finishTimer: (missed) =>
+        set((s) => {
+          if (!s.session) return {}
+          const { phase, minutes } = s.session
+          if (missed) return { session: null }
+          // It gets the floor: anything it was saying makes way.
+          return { session: null, timeUp: { phase, minutes, id: ++timerId }, chatter: null, reminder: null }
+        }),
+      clearTimeUp: () => set({ timeUp: null }),
+      remind: (kind) => set({ reminder: { kind, id: ++timerId }, chatter: null }),
+      clearReminder: () => set({ reminder: null }),
     }),
     {
       name: 'desktop-buddy/settings',
@@ -249,6 +304,11 @@ export const useBuddyStore = create<BuddyStore>()(
         showStats: s.showStats,
         bopToBeat: s.bopToBeat,
         showSong: s.showSong,
+        focusMinutes: s.focusMinutes,
+        breakMinutes: s.breakMinutes,
+        remindWater: s.remindWater,
+        remindStretch: s.remindStretch,
+        remindBed: s.remindBed,
         onboarded: s.onboarded,
         introStep: s.introStep,
         lastVersion: s.lastVersion,

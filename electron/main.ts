@@ -5,6 +5,7 @@ import { createTray } from './tray'
 import { startCursorFeed } from './cursor'
 import { registerWindowControls, stayOnTop, watchScreenSpace } from './interaction'
 import { registerActivity } from './activity'
+import { startFocusTimer } from './focusTimer'
 import { startMediaWatch } from './media'
 import { startStats } from './stats'
 import { startUpdates } from './updater'
@@ -115,7 +116,7 @@ function createWindow() {
     win.loadFile(path.join(RENDERER_DIST, 'index.html'))
   }
 
-  createTray(win, startUpdates(win))
+  createTray(win, startUpdates(win), startFocusTimer(win))
   startCursorFeed(win)
   keepOnScreen(win)
   watchScreenSpace(win)

@@ -5,6 +5,7 @@ import { toHex } from '../Buddy/blob/color'
 import { generateLook } from '../Buddy/blob/generate'
 import { SpeechBubble, TYPE_MS } from '../SpeechBubble/SpeechBubble'
 import { useBubblePlacement } from '../SpeechBubble/useBubblePlacement'
+import { isWorking } from '../../focus'
 import { useBuddyStore } from '../../stores/buddyStore'
 import { notesFor } from '../../whatsNew'
 import './UpdateBubble.css'
@@ -83,8 +84,15 @@ function lineFor(notice: UpdateNotice): string {
  * one is ready or when you asked it to check, goodbye before it restarts, and hello again after.
  */
 export function UpdateBubble() {
-  const { onboarded, size, name, look } = useBuddyStore(
-    useShallow((s) => ({ onboarded: s.onboarded, size: s.size, name: s.name, look: s.look })),
+  const { onboarded, size, name, look, working, timeUp } = useBuddyStore(
+    useShallow((s) => ({
+      onboarded: s.onboarded,
+      size: s.size,
+      name: s.name,
+      look: s.look,
+      working: isWorking(s.session),
+      timeUp: s.timeUp !== null,
+    })),
   )
   // Each notice gets its own id, so saying the same kind of thing twice still brings a fresh bubble and line.
   const [shown, setShown] = useState<{ notice: UpdateNotice; id: number } | null>(null)
@@ -95,8 +103,11 @@ export function UpdateBubble() {
   useEffect(() => window.buddy?.onUpdateProgress(setPercent), [])
   useHelloAfterUpdate(show)
   const done = useCallback(() => setShown(null), [])
+  // News you didn't ask for waits while you're focusing, and everything waits for the time's up bubble.
+  const unasked = shown?.notice.status === 'ready' || shown?.notice.status === 'available'
+  const showing = shown && !timeUp && !(working && unasked) ? shown : null
   // While the ring or a message is up, the buddy's own chatter waits.
-  useEffect(() => useBuddyStore.getState().setUpdateBusy(Boolean(shown) || percent !== null), [shown, percent])
+  useEffect(() => useBuddyStore.getState().setUpdateBusy(Boolean(showing) || percent !== null), [showing, percent])
 
   // The ring takes the buddy's colour, unless that's too dark to see on the ring's dark badge.
   const ringColour = useMemo(() => {
@@ -109,9 +120,9 @@ export function UpdateBubble() {
   return (
     <>
       <AnimatePresence>
-        {percent !== null && !shown && <DownloadRing key="ring" percent={percent} size={size} colour={ringColour} />}
+        {percent !== null && !showing && !timeUp && <DownloadRing key="ring" percent={percent} size={size} colour={ringColour} />}
       </AnimatePresence>
-      {shown && <NoticeBubble key={shown.id} notice={shown.notice} size={size} onDone={done} />}
+      {showing && <NoticeBubble key={showing.id} notice={showing.notice} size={size} onDone={done} />}
     </>
   )
 }

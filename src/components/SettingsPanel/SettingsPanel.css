@@ -474,6 +474,67 @@
   color: var(--p-bg);
 }
 
+/* A row of lengths, sharing the width. */
+.chips--even {
+  flex-wrap: nowrap;
+}
+
+.panel .chips--even .chip {
+  flex: 1;
+  padding: 5px 0;
+  font-size: 12px;
+  text-align: center;
+  text-transform: none;
+}
+
+/* Focus timer */
+
+.panel .timer-start {
+  margin-top: 16px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.timer {
+  padding: 20px 0 16px;
+  text-align: center;
+}
+
+.timer-clock {
+  margin: 0;
+  font-size: 52px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-until {
+  margin: 8px 0 16px;
+  color: var(--p-muted);
+}
+
+.timer-bar {
+  height: 4px;
+  margin-bottom: 16px;
+  border-radius: 4px;
+  background: var(--p-track);
+  overflow: hidden;
+}
+
+.timer-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--p-text);
+}
+
+.timer-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
 /* Mood: let it decide */
 
 .panel .choice {

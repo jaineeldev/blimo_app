@@ -93,6 +93,17 @@ interface SystemStats {
   gpu: number | null
 }
 
+/** What the focus timer is up to, for the tray menu. */
+interface TimerState {
+  /** How long a stretch of focus is set to. */
+  minutes: number
+  /** The timer that's going, if one is; `endsAt` (ms since 1970) is null while it's paused. */
+  session: { phase: 'focus' | 'break'; endsAt: number | null } | null
+}
+
+/** Something picked from the tray menu for the focus timer. */
+type TimerCommand = 'start' | 'pause' | 'resume' | 'stop'
+
 /** A box in px, relative to the window's content area. */
 interface BodyRect {
   left: number
@@ -162,5 +173,12 @@ interface Window {
     onStats(callback: (stats: SystemStats) => void): () => void
     /** The stats are showing (hovered), or not; while they are, readings come faster and include the GPU. */
     setStatsShowing(showing: boolean): void
+    /** Keeps the tray menu in step with the focus timer. */
+    setTimer(state: TimerState): void
+    onTimerCommand(callback: (command: TimerCommand) => void): () => void
+    /** Fires as the timer runs out, on time even while the window is hidden. */
+    onTimerCheck(callback: () => void): () => void
+    /** Shows `text` as a silent notification, for when the buddy is out of sight. */
+    notify(text: string): void
   }
 }

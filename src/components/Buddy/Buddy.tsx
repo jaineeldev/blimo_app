@@ -86,6 +86,8 @@ interface BuddyProps {
   lookAt?: { x: number; y: number } | null
   /** A video is on: it holds a bucket of popcorn, and eats from it while it watches. */
   snacking?: boolean
+  /** The focus timer is running: it works away behind a little laptop. */
+  working?: boolean
 }
 
 export function Buddy({ name, overrides, ...rest }: BuddyProps) {
@@ -588,6 +590,93 @@ function useBites(on: boolean, wrapper: RefObject<HTMLDivElement>, eyes: RefObje
   return bite
 }
 
+const LAPTOP_LID = toHex(oklch(0.9, 0.006, 260))
+const LAPTOP_BASE = toHex(oklch(0.74, 0.01, 260))
+
+/** Where the laptop sits, in viewBox units: the lid's top and bottom, and its width. */
+interface Desk {
+  top: number
+  bottom: number
+  width: number
+}
+
+/** In front of the body on the ground, with the lid just below the eyes. A buddy with a low face gets a lower lid. */
+function placeLaptop(look: BuddyLook, body: Box): Desk {
+  const [left, right] = look.eyes
+  const eyesBottom = Math.max(left.cy + left.hh, right.cy + right.hh)
+  const ground = body.y + body.height
+  const top = Math.max(eyesBottom + 2.4, ground - 19)
+  return { top, bottom: Math.max(ground + 3, top + 10), width: Math.min(40, Math.max(31, body.width * 0.58)) }
+}
+
+/** The back of an open laptop, with a dot in the buddy's own colour. Slides in, then the lid opens. */
+function Laptop({ desk, colour, lidRef }: { desk: Desk; colour: string; lidRef: RefObject<SVGGElement> }) {
+  const { top, bottom, width } = desk
+  const x = CX - width / 2
+  const hinge = { transformBox: 'view-box', originX: `${CX}px`, originY: `${bottom}px` } as const
+  return (
+    <motion.g
+      data-hit
+      initial={{ opacity: 0, y: 5 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 5 }}
+      transition={{ duration: 0.3 }}
+    >
+      <g ref={lidRef}>
+        <motion.g
+          style={hinge}
+          initial={{ scaleY: 0.05 }}
+          animate={{ scaleY: 1 }}
+          exit={{ scaleY: 0.05 }}
+          transition={{ duration: 0.3, delay: 0.1, ease: 'easeOut' }}
+        >
+          <rect x={x} y={top} width={width} height={bottom - top} rx={2.4} fill={LAPTOP_LID} />
+          <circle
+            cx={CX}
+            cy={(top + bottom) / 2 - 0.6}
+            r={Math.min(1.9, (bottom - top) / 7)}
+            fill={colour}
+            stroke={LAPTOP_BASE}
+            strokeWidth={0.5}
+          />
+        </motion.g>
+        <rect x={x - 3.4} y={bottom - 1.4} width={width + 6.8} height={2.6} rx={1.3} fill={LAPTOP_BASE} />
+      </g>
+    </motion.g>
+  )
+}
+
+/** It types in bursts while it works, at a random gap between these. */
+const TYPE_GAP_MS = [3_000, 8_000] as const
+/** A burst: the laptop jiggles under its typing... */
+const TAPS: Keyframe[] = [0, 0.45, 0, 0.45, 0.1, 0.5, 0, 0.35, 0].map((y) => ({ translate: `0 ${y}px` }))
+const TAPS_MS = 800
+/** ...while its eyes read along a line, and back to the start of the next. */
+const READ: Keyframe[] = [
+  { translate: '0 0', easing: 'ease-out' },
+  { translate: '-1.2px 0', offset: 0.2, easing: 'linear' },
+  { translate: '1.3px 0', offset: 0.8, easing: 'ease-in-out' },
+  { translate: '0 0' },
+]
+const READ_MS = 1_500
+
+/** Works away while `on`: a burst of typing every few seconds, with nothing moving in between. */
+function useTyping(on: boolean, lid: RefObject<SVGGElement>, eyes: RefObject<SVGGElement>) {
+  useEffect(() => {
+    if (!on) return
+    let timer = 0
+    const later = (ms: number) => {
+      timer = window.setTimeout(() => {
+        lid.current?.animate(TAPS, TAPS_MS)
+        eyes.current?.querySelectorAll('.b-eye').forEach((eye) => eye.animate(READ, READ_MS))
+        later(TYPE_GAP_MS[0] + Math.random() * (TYPE_GAP_MS[1] - TYPE_GAP_MS[0]))
+      }, ms)
+    }
+    later(1_200)
+    return () => window.clearTimeout(timer)
+  }, [on, lid, eyes])
+}
+
 interface FaceProps extends Omit<BuddyProps, 'name' | 'overrides'> {
   name: string
   look: BuddyLook
@@ -609,11 +698,13 @@ function Face({
   beat = null,
   lookAt = null,
   snacking = false,
+  working = false,
 }: FaceProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const grooveRef = useRef<HTMLDivElement>(null)
   const eyesRef = useRef<SVGGElement>(null)
   const bodyRef = useRef<SVGGElement>(null)
+  const lidRef = useRef<SVGGElement>(null)
   const expression = EXPRESSIONS[mood]
   const pose = usePose(expression.pose)
   const squish = useSquish(bounce, pressed, hovered, melting)
@@ -633,6 +724,7 @@ function Face({
   useBopToBeat(groove && !reducedMotion ? beat : null, grooveRef)
   // Bites only while it's calmly watching, not mid-gasp at what just happened.
   const bite = useBites(snacking && mood === 'watching' && !reducedMotion, grooveRef, eyesRef)
+  useTyping(working && mood === 'working' && !reducedMotion, lidRef, eyesRef)
 
   const gap = right.cx - left.cx
   // A visor is one bar drawn as a single shape, so it never splits; the second eye stays empty.
@@ -692,6 +784,7 @@ function Face({
   }, [look.parts])
   const hangY = body.y
   const bucket = useMemo(() => placeBucket(look, body), [look, body])
+  const desk = useMemo(() => placeLaptop(look, body), [look, body])
   // The bite hops from the top of the heap to just under the middle of the eyes, where a mouth would be.
   const biteFrom = { x: bucket.x - 1.5, y: bucket.top - 3 }
   const biteTo = { x: (left.cx + right.cx) / 2, y: Math.max(left.cy + left.hh, right.cy + right.hh) + 2.5 }
@@ -752,6 +845,10 @@ function Face({
                     </motion.g>
                     {bite !== null && <Bite key={bite} from={biteFrom} to={biteTo} />}
                   </motion.g>
+                  {/* On the ground in front of it, so the laptop stays put while the buddy leans and squishes behind it. */}
+                  <AnimatePresence>
+                    {working && <Laptop key="laptop" desk={desk} colour={toHex(look.body)} lidRef={lidRef} />}
+                  </AnimatePresence>
                 </motion.g>
               </motion.g>
               <AnimatePresence>

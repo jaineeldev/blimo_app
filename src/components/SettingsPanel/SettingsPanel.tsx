@@ -22,6 +22,7 @@ import {
   SizeIcon,
 } from './controls'
 import { behaviourSwitches, describeLook } from './describe'
+import { FocusPage, FocusRow } from './pages/FocusPage'
 import { LookPage } from './pages/LookPage'
 import { BehaviourPage, MediaPage, MoodPage, SizePage } from './pages/SettingPages'
 import { SharePage } from './pages/SharePage'
@@ -31,11 +32,13 @@ import { UpdateRow } from './UpdateRow'
 import './SettingsPanel.css'
 
 const PANEL_WIDTH = 300
-const PANEL_MAX_HEIGHT = 560
+/** Fits the home list without scrolling. */
+const PANEL_MAX_HEIGHT = 580
 
-type Page = 'home' | 'look' | 'mood' | 'size' | 'media' | 'behaviour' | 'share'
+type Page = 'home' | 'focus' | 'look' | 'mood' | 'size' | 'media' | 'behaviour' | 'share'
 
 const TITLES: Record<Exclude<Page, 'home'>, string> = {
+  focus: 'Focus and breaks',
   look: 'Look',
   mood: 'Mood',
   size: 'Size',
@@ -53,7 +56,7 @@ const slide = {
 
 /**
  * The customise panel beside the buddy: a short home list saying how each thing is set, each opening a
- * page of its own (the look, mood, size, music and videos, behaviour, sharing), with a way back.
+ * page of its own (the focus timer, look, mood, size, music and videos, behaviour, sharing), with a way back.
  */
 export function SettingsPanel() {
   const { size, screenSpace, onboarded } = useBuddyStore(
@@ -125,6 +128,7 @@ export function SettingsPanel() {
   if (page === 'home') content = <Home go={go} cameFrom={cameFrom} menu={menu} version={version} />
   else {
     const body = {
+      focus: <FocusPage />,
       look: <LookPage />,
       mood: <MoodPage />,
       size: <SizePage />,
@@ -241,6 +245,9 @@ function Home({
       </header>
 
       <div className="panel-body panel-body--home" ref={listRef}>
+        <div className="nav-list">
+          <FocusRow onClick={() => go('focus')} />
+        </div>
         <div className="nav-list">
           <NavRow page="look" icon={<LookIcon />} label="Look" value={looks} onClick={() => go('look')} />
           <NavRow

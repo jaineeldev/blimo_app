@@ -85,6 +85,15 @@ Then it just lives there. It sits on top of your windows, keeps an eye on your c
   </picture>
 </p>
 
+**Helps you get things done.** Start a focus timer from its panel or the tray, and your buddy gets out a little laptop and works beside you, with the time left right underneath. It keeps its thoughts to itself until time's up, then asks if you'd like a break, and the break counts down too. There's no alarm. On Windows, a silent notification lets you know if your buddy is hidden or has stepped aside when the time runs out. It can also remind you to **drink some water**, **have a stretch** or **go to bed**. Reminders are off until you turn them on, and they wait while you're focusing.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/dark/focus.gif">
+    <img src="docs/light/focus.gif" alt="Sora says &quot;25 minutes on the clock. We've got this.&quot;, gets out a little laptop and starts typing, with a countdown underneath. The 25 minutes are sped through. When time's up Sora smiles and sparkles, and says &quot;That's 25 minutes! Time for a breather?&quot;, with buttons for Take 5, Keep going and I'm done. The cursor clicks Take 5 and a 5-minute break starts counting down." width="400">
+  </picture>
+</p>
+
 **Always on top, never in the way.** It stays above your other windows and follows you to every virtual desktop. When a game or video goes full screen on its screen, it steps aside until you're done. Rather keep it there? Turn off **step aside for full screen** and it stays on top of those too. (A game in exclusive full-screen mode draws over everything, so set it to borderless or windowed to keep your buddy in view.) Only the buddy itself catches your mouse. The space around it lets clicks straight through to whatever is underneath. Press **Ctrl+Alt+B** (**Option+Command+B** on a Mac) to hide it or bring it back, handy when you're sharing your screen. On a Mac, full-screen apps get their own space, and it stays out of them.
 
 **Stays where you put it.** It remembers where you left it between launches, and hops back onto a screen if the one it was on disappears. Push it past the edge of your screen and it tucks in halfway, leaning out to peek at you. It only does that when you drag it there; it never moves on its own.
@@ -114,11 +123,12 @@ Then it just lives there. It sits on top of your windows, keeps an eye on your c
 Right-click your buddy to open its panel. It starts with a short list of how your buddy is set up, and each row opens a page of its own:
 
 - **Name**, at the top: rename it (its face changes as you type), or roll a random name.
+- **Focus and breaks**: start, pause or stop the focus timer, choose how long to focus (15, 25, 45 or 60 minutes) and how long a break to take (5, 10 or 15), and turn on the reminders: water every hour, a stretch every 45 minutes, and bed after 11 pm.
 - **Look**: pick a body shape, including six hand-drawn characters (mochi, bean, ghost, kitty, sprout and slime), a colour and shade, and its eyes (dots, domes, squares, capsules or visor). Fine-tune the eyes too: size, width, spacing, squareness, tilt, height and how far left or right they sit.
 - **Mood**: let it react to you and your computer, or keep it in one mood.
 - **Size**: how big it is, and how see-through.
 - **Music and videos** (Windows): bopping along and watching videos with you, bopping to the beat, and showing what's playing.
-- **Behaviour**: cursor-following, always on top, stepping aside for full screen, start with Windows (open at login on a Mac), stats on hover, and quiet mode. Each switch says what it does. Quiet mode stops the chatter, but your buddy still tells you about updates.
+- **Behaviour**: cursor-following, always on top, stepping aside for full screen, start with Windows (open at login on a Mac), stats on hover, and quiet mode. Each switch says what it does. Quiet mode stops the chatter, but your buddy still tells you about updates, your focus timer and any reminders you've turned on.
 - **Share**: copy your buddy's code and send it to a friend. They paste it into their Blimo and get the same buddy. A code holds only the name and look.
 - Updates, what's new, and buttons to hide or quit it.
 
@@ -149,16 +159,17 @@ Want it there every time you log in? Right-click your buddy, open **Behaviour** 
 
 You only need to install it once. On Windows it keeps itself up to date after that, and your buddy tells you when a new version is ready. The one exception: if you installed the very first version (v0.1.0), download the newest one by hand once, because that version can't update itself.
 
-**What it can and can't access.** Blimo needs no admin rights and asks for no special permissions.
+**What it can and can't access.** Blimo needs no admin rights or special permissions.
 
 - It reads where your mouse pointer is, so its eyes can follow it.
-- It checks how long it's been since you last used your keyboard or mouse, so it knows when you're away. It never sees what you type.
+- It checks how long it's been since you last used your keyboard or mouse, so it knows when you're away, and so reminders only count time at your computer. It never sees what you type.
 - On a laptop, it reads the battery level and whether it's charging.
 - It checks whether music or a video is playing, and in which app, from Windows' media info (what the volume pop-up shows). It never reads the name of a show, and only reads the song's title and artist if you turn on show what's playing (it starts off), to show them when you hover.
 - Only if you turn on bop to the beat (it starts off), it listens to the sound your PC is playing while music plays, to find the beat. It hears what's going to your speakers or headphones, never your microphone, and the sound is never recorded, kept or sent anywhere.
 - For the stats on hover, it reads how busy your CPU, memory and graphics card are.
 - Browsers call everything music, so to tell a video from a song it checks your browser windows' titles for a video site, such as YouTube. It also checks whether the window in front is full screen, so it can step aside.
 - The music, video, full-screen, beat, song and graphics card checks are done by a small helper, `BlimoHelper.exe`, that runs alongside Blimo and closes with it. It keeps nothing and sends nothing anywhere. Turn off the music, full screen and stats options in the panel and it doesn't run at all.
+- If your buddy is out of sight when a focus timer ends, it shows a silent notification. On a Mac, macOS may ask first if that's okay. It's fine to say no: your buddy still tells you when it's back in view.
 - It saves your buddy's name, settings and the milestones it remembers on your PC.
 - It connects to GitHub, and nothing else, to check for new versions. It doesn't collect or send any data about you.
 - On a Mac there's no helper, so it doesn't check music, videos or the graphics card.
@@ -171,8 +182,7 @@ Found a bug or have an idea? [Open an issue](https://github.com/jaineeldev/blimo
 
 ## Coming soon
 
-- **Little helpers.** A focus timer from the tray, and gentle reminders (off by default) to drink water, stretch or head to bed.
-- **Share your buddy.** A short code a friend can paste in to meet your buddy, looking just like yours.
+- **A friend for your buddy.** Two buddies on your desktop that notice each other and react.
 
 Linux may follow one day.
 
@@ -208,7 +218,7 @@ There are no images or sprite sheets. Every buddy is drawn from scratch, in code
 
 ### 🚀 Getting Started
 
-You'll need Windows and Node.js 18 or later.
+You'll need Windows and Node.js 22.12 or later.
 
 ```bash
 npm install
@@ -257,6 +267,7 @@ blimo_app/
 │   ├── windowState.ts       # Remembers where the buddy was left, and keeps it on a screen
 │   ├── peek.ts              # Tucks the buddy in when it's dragged past a screen edge
 │   ├── activity.ts          # Time since any keyboard or mouse input, for boredom and sleep
+│   ├── focusTimer.ts        # The focus timer in the tray menu, ending it on time, and the notification
 │   ├── media.ts             # Runs the helper; music and videos for the buddy, stepping aside for full screen
 │   ├── updater.ts           # Checks GitHub Releases, downloads updates, installs on restart
 │   └── stats-bridge.ts      # (planned) Calls the C addon, exposes via IPC
@@ -267,12 +278,15 @@ blimo_app/
 │   │   ├── Onboarding/      # The first-run intro
 │   │   ├── SettingsPanel/   # Right-click customise panel
 │   │   ├── SpeechBubble/    # What the buddy says, and where the bubble goes
+│   │   ├── TimerBubble/     # What the buddy says when time's up, and its reminders
 │   │   ├── UpdateBubble/    # The buddy's news when an update is ready
 │   │   ├── WhatsNew/        # The what's new card shown after an update
-│   │   └── StatHUD/         # The stats and song pills on hover
-│   ├── hooks/               # Gaze, mouse handling, reactions, tray icon, (planned) system stats
+│   │   └── StatHUD/         # The countdown, and the stats and song pills on hover
+│   ├── hooks/               # Gaze, mouse handling, reactions, the focus timer, tray icon, system stats
 │   ├── stores/              # Buddy state and saved settings
 │   ├── dev/Gallery.tsx      # Face browser, opened with ?gallery
+│   ├── focus.ts             # The focus timer's sums: starting, pausing, time left
+│   ├── reminders.ts         # When each reminder is due
 │   ├── whatsNew.ts          # Release notes, in the buddy's voice
 │   └── App.tsx
 ├── helper/                  # BlimoHelper.cs: what's playing, full screen and the GPU; BeatTracker.cs and Loopback.cs: the beat
@@ -354,6 +368,13 @@ Blimo is built in public, one phase at a time. Ticked items have shipped; the re
 - [x] Buddy codes: copy your buddy's code, or paste in a friend's to get their buddy
 - [x] Speech bubbles, the stats and the panel fit near the top and bottom of the screen, without covering each other
 
+#### ✅ Shipped — v1.4, gets things done with you
+> A focus timer to work alongside, and gentle reminders.
+
+- [x] Focus timer from the panel or the tray: it works on its own little laptop, with the time left underneath, and stays quiet until you're done
+- [x] Breaks with a countdown of their own, offered when time's up
+- [x] Gentle reminders, off by default: drink some water, have a stretch, go to bed
+
 #### Then — Real C under the hood
 > The stats already work. Next, the part that reads them gets rewritten in C, through the Windows API.
 
@@ -361,11 +382,9 @@ Blimo is built in public, one phase at a time. Ticked items have shipped; the re
 - [ ] Write `stats.c`: CPU usage via `GetSystemTimes` and RAM via `GlobalMemoryStatusEx`
 - [ ] Compile it to a `.node` native addon and read the stats through it
 
-#### Later — Little helpers and sharing
-> Ways it can help out, and ways to show it off.
+#### Later — Company and finishing touches
+> More company for your buddy, and ways to show it off.
 
-- [ ] Focus timer from the tray: a focused face while you work, and a celebration at break time
-- [ ] Gentle reminders, off by default: drink water, stretch, it's late so go to bed
 - [x] Buddy codes: share your buddy (name and pinned look) as a short code a friend can paste in
 - [x] Secret names that unlock a reaction of their own, and a sparkle
 - [x] Little milestones it remembers and mentions once: pets, belly rubs, anniversaries

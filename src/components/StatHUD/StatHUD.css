@@ -81,3 +81,26 @@
   flex: none;
   max-width: 100px;
 }
+
+/* The focus timer's countdown: a stopwatch (or a cup, on a break), the time, then a word for it. */
+.stat-timer {
+  align-items: center;
+  gap: 7px;
+  padding-left: 12px;
+}
+
+.stat-timer svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stat-timer b {
+  min-width: 0;
+  margin: 0;
+}

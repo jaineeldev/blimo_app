@@ -1,10 +1,11 @@
 import type { BuddyState } from '../Buddy/BuddyStates'
+import type { Reminder } from '../../reminders'
 
 /** Something to say: a fixed line, or one that uses the buddy's own name. */
 type Line = string | ((name: string) => string)
 
 /** Now and then when you click it, something that fits how it's feeling. Idle gets the everyday lines. */
-const CLICK: Record<BuddyState, Line[]> = {
+const CLICK: Record<Exclude<BuddyState, 'working'>, Line[]> = {
   idle: [
     'Hi! Just keeping an eye on things.',
     'Hehe, do that again.',
@@ -222,6 +223,48 @@ const LINES = {
 
 export type Topic = keyof typeof LINES
 
+/** What it says about the focus timer, given how many minutes it was set for. */
+const TIMER_LINES = {
+  /** Started from the tray. */
+  started: [
+    (m) => `Okay, ${m} minutes. Let's go!`,
+    (m) => `${m} minutes on the clock. We've got this.`,
+    (m) => `Laptop's out. ${m} minutes, starting now.`,
+    () => 'Right, heads down. See you at the break!',
+  ],
+  /** Time's up, with the offer of a break. */
+  focus: [
+    (m) => `${m} minutes, done! Ready for a break?`,
+    (m) => `That's ${m} minutes! Time for a breather?`,
+    (m) => `We did it, ${m} whole minutes! Break?`,
+    () => "Time's up! Nice work. Take a break?",
+  ],
+  /** The break is over, with the offer of another go. */
+  break: [
+    () => "Break's over! Ready for another round?",
+    () => 'Feeling fresh? We could go again.',
+    () => "That's the break done. Back to it?",
+    () => 'Okay, rested! Shall we keep going?',
+  ],
+} satisfies Record<string, ((minutes: number) => string)[]>
+
+/** The reminders you can switch on. */
+const REMINDER_LINES: Record<Reminder, string[]> = {
+  water: ['Time for some water?', 'When did you last have a drink of water?', "Water break! I'll wait here.", 'Psst. Have a sip of water.'],
+  stretch: [
+    'Want to get up and stretch?',
+    'Shoulders down, big stretch!',
+    "You've been sitting a while. Quick stretch?",
+    "Stretch time! I'd join in if I had arms.",
+  ],
+  bed: [
+    "It's getting late. Time for bed?",
+    'Shall we call it a night?',
+    "Bedtime soon? I'll keep watch.",
+    "It'll all still be here tomorrow. Bed?",
+  ],
+}
+
 /** Things it only says once, the first time they happen. */
 export const MILESTONES = {
   'pets-100': "That's 100 pets! Not that I'm counting.",
@@ -275,7 +318,18 @@ function deal(pool: string, size: number): number {
 /** A line on a topic. Clicks pick from the pool for `mood`. */
 export function lineFor(topic: Topic, name: string, mood: BuddyState = 'idle'): string {
   const pool = topic === 'click' ? `click:${mood}` : topic
-  const options: Line[] = topic === 'click' ? CLICK[mood] : LINES[topic]
+  // It keeps quiet while the focus timer runs, so working has no lines of its own; focused ones fit.
+  const options: Line[] = topic === 'click' ? CLICK[mood === 'working' ? 'focused' : mood] : LINES[topic]
   const line = options[deal(pool, options.length)]
   return typeof line === 'function' ? line(name) : line
+}
+
+export function timerLine(topic: keyof typeof TIMER_LINES, minutes: number): string {
+  const options: ((minutes: number) => string)[] = TIMER_LINES[topic]
+  return options[deal(`timer:${topic}`, options.length)](minutes)
+}
+
+export function reminderLine(kind: Reminder): string {
+  const options = REMINDER_LINES[kind]
+  return options[deal(`reminder:${kind}`, options.length)]
 }

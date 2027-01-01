@@ -256,6 +256,13 @@ export const EXPRESSIONS: Record<BuddyState, Expression> = {
     rate: 1.8,
     blink: true,
   },
+
+  // Behind its laptop during the focus timer: eyes narrowed a little and down on the screen, settled in.
+  working: {
+    pose: pose({ sx: 1.15, sy: 0.62, tilt: 3, lock: 1 }, { lookY: 0.22, squash: 0.03, bodyY: 0.4, gaze: 0.2 }),
+    rate: 1.1,
+    blink: true,
+  },
 }
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t

@@ -146,7 +146,12 @@ export function BehaviourPage({ menu, setMenu }: { menu: MenuState | null; setMe
           checked={showStats}
           onChange={(v) => update({ showStats: v })}
         />
-        <Toggle label="Quiet mode" hint="No chatter. Update news still shows." checked={quiet} onChange={(v) => update({ quiet: v })} />
+        <Toggle
+          label="Quiet mode"
+          hint="No chatter. Update news, timers and reminders still show."
+          checked={quiet}
+          onChange={(v) => update({ quiet: v })}
+        />
       </div>
     </div>
   )

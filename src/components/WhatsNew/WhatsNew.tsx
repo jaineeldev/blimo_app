@@ -32,7 +32,9 @@ export function WhatsNew() {
     if (!card) return
     const update = () => {
       const border = card.offsetHeight - card.clientHeight
-      let height = border
+      // These heights are rounded to whole pixels, so leave one spare for each: a hair too short and it
+      // would get a scrollbar it doesn't need.
+      let height = border + card.children.length
       for (const part of card.children) height += part instanceof HTMLUListElement ? part.scrollHeight : (part as HTMLElement).offsetHeight
       setNatural((was) => (Math.abs(was - height) < 1 ? was : height))
     }
